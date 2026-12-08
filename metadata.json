@@ -1,0 +1,6 @@
+{
+  "name": "Lexis Reader",
+  "description": "Plataforma progressiva de histórias em inglês por níveis CEFR (A1 a C2) com áudio nativo, exercícios interativos, guia de pronúncia e escrita e acompanhamento de desempenho.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
