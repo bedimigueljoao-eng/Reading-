@@ -182,7 +182,7 @@ export function StoryLibraryView({
           <div className="relative h-64 lg:h-full min-h-[250px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
             {!heroImgError ? (
               <img
-                src="/src/assets/images/hero_reading_atelier_1796746294983.jpg"
+                src={`${import.meta.env?.BASE_URL || "/"}src/assets/images/hero_reading_atelier_1796746294983.jpg`}
                 alt="Mesa de estudos editorial com livros de inglês e fones de ouvido para leitura e escuta"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgError(true)}

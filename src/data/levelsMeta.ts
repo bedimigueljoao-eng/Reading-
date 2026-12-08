@@ -2,6 +2,8 @@ import { CEFRLevel, LevelInfo } from "../types/learning";
 
 export const LEVEL_ORDER: CEFRLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
+const ASSET_BASE = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/";
+
 export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
   A1: {
     code: "A1",
@@ -15,7 +17,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "Artigos, preposições (in/on/at) e perguntas diretas",
       "Pronúncia clara de vogais curtas vs. longas",
     ],
-    coverImage: "/src/assets/images/module_everyday_cafe_1796746293786.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/module_everyday_cafe_1796746293786.jpg`,
   },
   A2: {
     code: "A2",
@@ -29,7 +31,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "Comparativos, superlativos e verbos modais (can, should, must)",
       "Ligação de palavras na fala rápida (connected speech)",
     ],
-    coverImage: "/src/assets/images/module_city_journey_1796746294360.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/module_city_journey_1796746294360.jpg`,
   },
   B1: {
     code: "B1",
@@ -43,7 +45,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "First & Second Conditionals e voz passiva natural",
       "Entonação de perguntas e ênfase expressiva",
     ],
-    coverImage: "/src/assets/images/module_city_journey_1796746294360.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/module_city_journey_1796746294360.jpg`,
   },
   B2: {
     code: "B2",
@@ -57,7 +59,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "Coesão textual avançada e registro formal vs. neutro",
       "Redução silábica e ritmo natural de nativos",
     ],
-    coverImage: "/src/assets/images/module_library_mastery_1796746294795.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/module_library_mastery_1796746294795.jpg`,
   },
   C1: {
     code: "C1",
@@ -71,7 +73,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "Colocações idiomáticas e precisão lexical",
       "Cadência retórica e modulação vocal",
     ],
-    coverImage: "/src/assets/images/module_library_mastery_1796746294795.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/module_library_mastery_1796746294795.jpg`,
   },
   C2: {
     code: "C2",
@@ -85,7 +87,7 @@ export const LEVELS_META: Record<CEFRLevel, LevelInfo> = {
       "Distinção sutil entre sinônimos de registro elevado",
       "Leitura expressiva com ritmo e pausas literárias",
     ],
-    coverImage: "/src/assets/images/hero_reading_atelier_1796746294983.jpg",
+    coverImage: `${ASSET_BASE}src/assets/images/hero_reading_atelier_1796746294983.jpg`,
   },
 };
 

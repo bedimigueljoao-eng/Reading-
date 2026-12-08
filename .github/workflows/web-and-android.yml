@@ -37,10 +37,15 @@ jobs:
         run: npm ci
 
       - name: Build Web + PWA bundle
-        env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
-        run: npm run build
+        run: |
+          REPO_NAME="${{ github.event.repository.name }}"
+          if [[ "$REPO_NAME" == *.github.io ]]; then
+            export VITE_BASE_PATH="/"
+          else
+            export VITE_BASE_PATH="/${REPO_NAME}/"
+          fi
+          export VITE_API_BASE_URL="${{ vars.VITE_API_BASE_URL || '' }}"
+          npm run build
 
       - name: Upload Web dist artifact
         uses: actions/upload-artifact@v4

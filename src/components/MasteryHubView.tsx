@@ -42,7 +42,7 @@ export function MasteryHubView({ progress }: MasteryHubViewProps) {
         <div className="lg:col-span-5">
           <div className="relative h-56 lg:h-full min-h-[210px] rounded-xl overflow-hidden bg-slate-200 border border-slate-200">
             <img
-              src="/src/assets/images/module_library_mastery_1796746294795.jpg"
+              src={`${import.meta.env?.BASE_URL || "/"}src/assets/images/module_library_mastery_1796746294795.jpg`}
               alt="Livros clássicos e caderno de estudos em mesa de biblioteca"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"

@@ -50,16 +50,40 @@ function loadInitialProgress(): UserProgress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
+    const validLevel =
+      parsed.currentLevel && LEVEL_ORDER.includes(parsed.currentLevel)
+        ? parsed.currentLevel
+        : DEFAULT_PROGRESS.currentLevel;
+    const validUnlocked = Array.isArray(parsed.unlockedLevels)
+      ? parsed.unlockedLevels.filter((l): l is CEFRLevel => LEVEL_ORDER.includes(l))
+      : [];
+
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
-      unlockedLevels:
-        Array.isArray(parsed.unlockedLevels) && parsed.unlockedLevels.length > 0
-          ? parsed.unlockedLevels
-          : ["A1"],
-      completedStories: parsed.completedStories ?? {},
-      savedVocab: parsed.savedVocab ?? {},
-      dailyActivity: parsed.dailyActivity ?? {},
+      currentLevel: validLevel,
+      unlockedLevels: validUnlocked.length > 0 ? validUnlocked : ["A1"],
+      completedStories:
+        parsed.completedStories && typeof parsed.completedStories === "object"
+          ? parsed.completedStories
+          : {},
+      savedVocab:
+        parsed.savedVocab && typeof parsed.savedVocab === "object"
+          ? parsed.savedVocab
+          : {},
+      dailyActivity:
+        parsed.dailyActivity && typeof parsed.dailyActivity === "object"
+          ? parsed.dailyActivity
+          : {},
+      preferredVoice: parsed.preferredVoice || DEFAULT_PROGRESS.preferredVoice,
+      preferredAudioMode:
+        parsed.preferredAudioMode === "neural" || parsed.preferredAudioMode === "browser"
+          ? parsed.preferredAudioMode
+          : DEFAULT_PROGRESS.preferredAudioMode,
+      preferredAccent:
+        parsed.preferredAccent === "en-US" || parsed.preferredAccent === "en-GB"
+          ? parsed.preferredAccent
+          : DEFAULT_PROGRESS.preferredAccent,
     };
   } catch {
     return DEFAULT_PROGRESS;

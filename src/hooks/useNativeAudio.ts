@@ -132,7 +132,7 @@ export function useNativeAudio({
       fallbackStart = 0,
       fallbackSingle = true
     ) => {
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+      const apiBase = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
       const isCapacitorNative =
         typeof window !== "undefined" &&
         Boolean(
