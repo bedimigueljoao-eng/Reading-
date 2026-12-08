@@ -125,7 +125,35 @@ export function useNativeAudio({
   );
 
   const playWithNeural = useCallback(
-    async (text: string, sentenceIndex: number | null = null) => {
+    async (
+      text: string,
+      sentenceIndex: number | null = null,
+      fallbackSentences?: string[],
+      fallbackStart = 0,
+      fallbackSingle = true
+    ) => {
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+      const isCapacitorNative =
+        typeof window !== "undefined" &&
+        Boolean(
+          (
+            window as unknown as {
+              Capacitor?: { isNativePlatform?: () => boolean };
+            }
+          ).Capacitor?.isNativePlatform?.()
+        );
+
+      // In offline mode or native APK without remote backend configured, use device TTS directly
+      if (
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        (isCapacitorNative && !apiBase)
+      ) {
+        if (fallbackSentences) {
+          playWithBrowser(fallbackSentences, fallbackStart, fallbackSingle);
+          return;
+        }
+      }
+
       stop();
       cancelledRef.current = false;
       setErrorMsg(null);
@@ -144,16 +172,28 @@ export function useNativeAudio({
       try {
         let dataUrl = clientCacheRef.current.get(cacheKey);
         if (!dataUrl) {
-          const res = await fetch("/api/tts", {
+          const res = await fetch(`${apiBase}/api/tts`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text, voice, style }),
           });
-          const payload = await res.json();
-          if (!res.ok || !payload.audioBase64) {
+          if (!res.ok) {
+            if (
+              fallbackSentences &&
+              (res.status === 404 || res.status === 405 || res.status === 503)
+            ) {
+              setIsLoading(false);
+              playWithBrowser(fallbackSentences, fallbackStart, fallbackSingle);
+              return;
+            }
+            const payload = await res.json().catch(() => ({}));
             throw new Error(
               payload.error || "Não foi possível gerar o áudio nativo neural."
             );
+          }
+          const payload = await res.json();
+          if (!payload.audioBase64) {
+            throw new Error("Não foi possível gerar o áudio nativo neural.");
           }
           dataUrl = `data:${payload.mimeType || "audio/wav"};base64,${payload.audioBase64}`;
           clientCacheRef.current.set(cacheKey, dataUrl);
@@ -182,6 +222,12 @@ export function useNativeAudio({
         await audio.play();
       } catch (err: unknown) {
         if (cancelledRef.current) return;
+        // Graceful fallback to built-in Web Speech API on network errors (static web / APK)
+        if (fallbackSentences) {
+          setIsLoading(false);
+          playWithBrowser(fallbackSentences, fallbackStart, fallbackSingle);
+          return;
+        }
         setIsLoading(false);
         setIsPlaying(false);
         setActiveSentenceIndex(null);
@@ -192,13 +238,13 @@ export function useNativeAudio({
         );
       }
     },
-    [accent, onPlaybackStart, rate, stop, voice]
+    [accent, onPlaybackStart, playWithBrowser, rate, stop, voice]
   );
 
   const playStory = useCallback(
     (sentences: string[]) => {
       if (mode === "neural") {
-        void playWithNeural(sentences.join(" "), null);
+        void playWithNeural(sentences.join(" "), null, sentences, 0, false);
       } else {
         playWithBrowser(sentences, 0, false);
       }
@@ -209,7 +255,7 @@ export function useNativeAudio({
   const playSentence = useCallback(
     (sentences: string[], index: number) => {
       if (mode === "neural") {
-        void playWithNeural(sentences[index], index);
+        void playWithNeural(sentences[index], index, sentences, index, true);
       } else {
         playWithBrowser(sentences, index, true);
       }
@@ -220,7 +266,7 @@ export function useNativeAudio({
   const speakWord = useCallback(
     (wordText: string) => {
       if (mode === "neural") {
-        void playWithNeural(wordText, null);
+        void playWithNeural(wordText, null, [wordText], 0, true);
       } else {
         playWithBrowser([wordText], 0, true);
       }

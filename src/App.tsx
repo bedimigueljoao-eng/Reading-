@@ -15,6 +15,8 @@ import { MasteryHubView } from "./components/MasteryHubView";
 import { VocabularyDeckView } from "./components/VocabularyDeckView";
 import { ProgressDashboardView } from "./components/ProgressDashboardView";
 import { PlacementModal } from "./components/PlacementModal";
+import { PWAInstallButton } from "./components/PWAInstallButton";
+import { OfflineIndicator } from "./components/OfflineIndicator";
 
 type ActiveView = "library" | "story" | "mastery" | "vocab" | "progress";
 
@@ -131,14 +133,17 @@ export function App() {
             })}
           </nav>
 
-          {/* Zone 3: Primary CTA */}
-          <button
-            type="button"
-            onClick={handleContinuePrimary}
-            className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Continuar Leitura
-          </button>
+          {/* Zone 3: Install + Primary CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton />
+            <button
+              type="button"
+              onClick={handleContinuePrimary}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Continuar Leitura
+            </button>
+          </div>
         </div>
 
         {/* Mobile Nav Bar */}
@@ -261,6 +266,8 @@ export function App() {
           }}
         />
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0f172a" />
+  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#1e293b" stroke-width="4" />
+  <!-- Open book -->
+  <path d="M116 176C116 160.536 128.536 148 144 148H228C243.464 148 256 160.536 256 176V356C256 344.954 247.046 336 236 336H144C128.536 336 116 323.464 116 308V176Z" fill="#f8fafc" />
+  <path d="M396 176C396 160.536 383.464 148 368 148H284C268.536 148 256 160.536 256 176V356C256 344.954 264.954 336 280 336H368C383.464 336 396 323.464 396 308V176Z" fill="#e2e8f0" />
+  <path d="M256 172V356" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+  <!-- Editorial text lines on left page -->
+  <path d="M148 194H224" stroke="#0f172a" stroke-width="10" stroke-linecap="round" />
+  <path d="M148 228H224" stroke="#475569" stroke-width="10" stroke-linecap="round" />
+  <path d="M148 262H206" stroke="#475569" stroke-width="10" stroke-linecap="round" />
+  <path d="M148 296H220" stroke="#94a3b8" stroke-width="10" stroke-linecap="round" />
+  <!-- Audio sound bars on right page -->
+  <path d="M294 252V232" stroke="#2563eb" stroke-width="14" stroke-linecap="round" />
+  <path d="M326 276V208" stroke="#2563eb" stroke-width="14" stroke-linecap="round" />
+  <path d="M358 260V224" stroke="#2563eb" stroke-width="14" stroke-linecap="round" />
+  <!-- Accent bookmark ribbon -->
+  <path d="M288 148H322V188L305 176L288 188V148Z" fill="#2563eb" />
+</svg>
