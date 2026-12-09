@@ -18,11 +18,10 @@ concurrency:
 
 jobs:
   build-web:
-    name: Build & Deploy Web (GitHub Pages + PWA)
+    name: Build Web (PWA)
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      pages_ready: ${{ steps.pages_check.outputs.pages_ready }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,7 +36,7 @@ jobs:
           if [ -f package-lock.json ]; then
             npm ci
           else
-            npm install
+            npm install --no-audit --no-fund
           fi
 
       - name: Build Web + PWA bundle
@@ -50,23 +49,73 @@ jobs:
           fi
           export VITE_API_BASE_URL="${{ vars.VITE_API_BASE_URL || '' }}"
           npm run build
+          test -f dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
 
       - name: Upload Web dist artifact
         uses: actions/upload-artifact@v4
         with:
           name: LexisReader-Web-PWA
           path: dist/
-
-      - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+          retention-days: 90
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+      - name: Check or enable GitHub Pages
+        id: pages_check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PAGES_READY="false"
+          RESP_CODE=$(curl -sS -o /tmp/pages.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages" || echo "000")
+
+          if [ "$RESP_CODE" = "200" ]; then
+            BUILD_TYPE=$(node -e "const d=JSON.parse(require('fs').readFileSync('/tmp/pages.json','utf8')); console.log(d.build_type || '')")
+            if [ "$BUILD_TYPE" = "workflow" ]; then
+              PAGES_READY="true"
+            else
+              PUT_CODE=$(curl -sS -o /tmp/pages_put.json -w "%{http_code}" -X PUT \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                -d '{"build_type":"workflow"}' \
+                "https://api.github.com/repos/${{ github.repository }}/pages" || echo "000")
+              if [ "$PUT_CODE" = "200" ] || [ "$PUT_CODE" = "204" ]; then
+                PAGES_READY="true"
+              fi
+            fi
+          elif [ "$RESP_CODE" = "404" ]; then
+            POST_CODE=$(curl -sS -o /tmp/pages_post.json -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -d '{"build_type":"workflow"}' \
+              "https://api.github.com/repos/${{ github.repository }}/pages" || echo "000")
+            if [ "$POST_CODE" = "201" ] || [ "$POST_CODE" = "200" ] || [ "$POST_CODE" = "204" ]; then
+              PAGES_READY="true"
+            fi
+          fi
+
+          echo "pages_ready=$PAGES_READY" >> "$GITHUB_OUTPUT"
+          if [ "$PAGES_READY" != "true" ]; then
+            echo "### Web PWA compilado com sucesso!" >> "$GITHUB_STEP_SUMMARY"
+            echo "Baixe o artefato **LexisReader-Web-PWA** ou ative **Settings -> Pages -> Source: GitHub Actions** no repositório para publicar automaticamente." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    needs: build-web
+    if: needs.build-web.outputs.pages_ready == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
@@ -92,21 +141,51 @@ jobs:
       - name: Setup Android SDK & accept licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -w "$SDK_ROOT" ]; then
+            sudo chown -R "$(id -u):$(id -g)" "$SDK_ROOT"
+          fi
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+
+          mkdir -p "$SDK_ROOT/licenses" "$HOME/.android/licenses"
+          for DIR in "$SDK_ROOT/licenses" "$HOME/.android/licenses"; do
+            printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$DIR/android-sdk-license"
+            printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$DIR/android-sdk-preview-license"
+            printf "601085b94cd77f0b54ff86406957099ebe79c4d6\n" > "$DIR/android-googletv-license"
+            printf "33b6a2b64607f11b759f320ef9dff4ae5c47d97a\n" > "$DIR/google-gdk-license"
+            printf "d975f751698a77b662f1254ddbeed3901e976f5a\n" > "$DIR/intel-android-extra-license"
+            printf "e9acab5b5fbb560a72cfaecce8946896ff6aab9d\n" > "$DIR/mips-android-sysimage-license"
+          done
+
+          SDKMANAGER=""
+          for CANDIDATE in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT/tools/bin/sdkmanager"; do
+            if [ -x "$CANDIDATE" ]; then
+              SDKMANAGER="$CANDIDATE"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
           fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-36" "build-tools;36.0.0"
+
+          if [ -n "$SDKMANAGER" ]; then
+            chmod +x "$SDKMANAGER"
+            set +o pipefail
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+            set -o pipefail
+          fi
+
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
 
       - name: Install dependencies
         run: |
           if [ -f package-lock.json ]; then
             npm ci
           else
-            npm install
+            npm install --no-audit --no-fund
           fi
 
       - name: Build Web assets for Capacitor
@@ -121,11 +200,18 @@ jobs:
       - name: Build Debug APK
         working-directory: android
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper --gradle-version 8.14.3
+          fi
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Copy APK with friendly filename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk LexisReader-Android.apk
+        run: |
+          APK_PATH="$(find android/app/build/outputs/apk/debug -name '*.apk' -type f | head -n 1)"
+          test -n "$APK_PATH"
+          cp "$APK_PATH" LexisReader-Android.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
