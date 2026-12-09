@@ -141,13 +141,20 @@ jobs:
       - name: Setup Android SDK & accept licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ ! -w "$SDK_ROOT" ]; then
-            sudo chown -R "$(id -u):$(id -g)" "$SDK_ROOT"
-          fi
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
-          mkdir -p "$SDK_ROOT/licenses" "$HOME/.android/licenses"
+          for SUB in "" "licenses" "platforms" "build-tools" "platform-tools"; do
+            TARGET="$SDK_ROOT${SUB:+/$SUB}"
+            if [ ! -e "$TARGET" ]; then
+              mkdir -p "$TARGET" 2>/dev/null || sudo mkdir -p "$TARGET"
+            fi
+            if [ ! -w "$TARGET" ]; then
+              sudo chown -R "$(id -u):$(id -g)" "$TARGET"
+            fi
+          done
+
+          mkdir -p "$HOME/.android/licenses"
           for DIR in "$SDK_ROOT/licenses" "$HOME/.android/licenses"; do
             printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$DIR/android-sdk-license"
             printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$DIR/android-sdk-preview-license"
@@ -167,11 +174,10 @@ jobs:
             fi
           done
           if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+            SDKMANAGER="$(find "$SDK_ROOT" -name sdkmanager -type f -perm /111 2>/dev/null | head -n 1 || true)"
           fi
 
           if [ -n "$SDKMANAGER" ]; then
-            chmod +x "$SDKMANAGER"
             set +o pipefail
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
