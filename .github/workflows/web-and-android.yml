@@ -60,6 +60,19 @@ jobs:
           path: dist/
           retention-days: 90
 
+      - name: Publish Web dist to gh-pages branch
+        run: |
+          WORK_DIR="$(mktemp -d)"
+          cp -r dist/. "$WORK_DIR/"
+          touch "$WORK_DIR/.nojekyll"
+          cd "$WORK_DIR"
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: web PWA build (${{ github.sha }})"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -103,8 +116,8 @@ jobs:
 
           echo "pages_ready=$PAGES_READY" >> "$GITHUB_OUTPUT"
           if [ "$PAGES_READY" != "true" ]; then
-            echo "### Web PWA compilado com sucesso!" >> "$GITHUB_STEP_SUMMARY"
-            echo "Baixe o artefato **LexisReader-Web-PWA** ou ative **Settings -> Pages -> Source: GitHub Actions** no repositório para publicar automaticamente." >> "$GITHUB_STEP_SUMMARY"
+            echo "### Web PWA pronto na branch gh-pages!" >> "$GITHUB_STEP_SUMMARY"
+            echo "No GitHub, acesse **Settings -> Pages** e mude **Source** para **GitHub Actions** (ou **Deploy from a branch -> gh-pages -> / (root)**) para sair da branch \`main\` sem build." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   deploy-pages:
