@@ -65,8 +65,35 @@ class AppErrorBoundary extends Component<
   }
 }
 
-createRoot(document.getElementById('root')!).render(
-  <AppErrorBoundary>
-    <App />
-  </AppErrorBoundary>
-);
+const rootElement = document.getElementById('root');
+
+if (rootElement) {
+  const showRecoveryScreen = (detail?: string) => {
+    if (rootElement.childElementCount > 0) return;
+    rootElement.innerHTML =
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a">' +
+      '<div style="max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px">' +
+      '<h1 style="margin:0 0 8px;font-size:18px;font-weight:700">Não foi possível iniciar o aplicativo</h1>' +
+      '<p style="margin:0 0 16px;font-size:14px;color:#475569">' +
+      (detail ? String(detail).replace(/[<>&]/g, '') : 'Limpe o cache local e recarregue a página.') +
+      '</p>' +
+      '<button onclick="try{localStorage.removeItem(\'lexis_reader_progress_v1\')}catch(e){}location.reload()" style="width:100%;padding:10px 16px;border:0;border-radius:8px;background:#0f172a;color:#fff;font-weight:600;cursor:pointer">Limpar cache e recarregar</button>' +
+      '</div></div>';
+  };
+
+  window.addEventListener('error', (event) => {
+    showRecoveryScreen(event.message);
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason instanceof Error ? event.reason.message : String(event.reason || '');
+    showRecoveryScreen(reason);
+  });
+
+  (window as unknown as { __LEXIS_BOOTED__?: boolean }).__LEXIS_BOOTED__ = true;
+
+  createRoot(rootElement).render(
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
+  );
+}

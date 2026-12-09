@@ -23,6 +23,25 @@
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script id="raw-main-fallback">
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (window.__LEXIS_BOOTED__ || !root || root.childElementCount > 0) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a">' +
+            '<div style="max-width:520px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 4px 18px rgba(15,23,42,.06)">' +
+            '<h1 style="margin:0 0 10px;font-size:20px;font-weight:700">GitHub Pages precisa apontar para a versão compilada</h1>' +
+            '<p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#475569">Este repositório usa TypeScript + Vite. A branch <b>main</b> guarda apenas o código-fonte, enquanto os arquivos prontos já são publicados na branch <b>gh-pages</b>.</p>' +
+            '<ol style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.65;color:#1e293b">' +
+            '<li>Abra <b>Settings → Pages</b> no GitHub.</li>' +
+            '<li>Em <b>Build and deployment</b>, escolha <b>Source: GitHub Actions</b> (ou <b>Deploy from a branch → gh-pages → / (root)</b>).</li>' +
+            '<li>Clique em <b>Save</b> e recarregue esta página após ~1 minuto.</li>' +
+            '</ol>' +
+            '</div></div>';
+        }, 1200);
+      });
+    </script>
   </body>
 </html>
 

@@ -102,6 +102,9 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        transformIndexHtml(html: string): string {
+          return html.replace(/<script id="raw-main-fallback">[\s\S]*?<\/script>\s*/g, '');
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;
